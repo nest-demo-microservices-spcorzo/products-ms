@@ -6,10 +6,12 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { PaginateResultsDto } from './dto/paginate-results.dto';
 
 @Controller('products')
 export class ProductsController {
@@ -21,8 +23,8 @@ export class ProductsController {
   }
 
   @Get()
-  findAll() {
-    return this.productsService.findAll();
+  findAll(@Query() paginateResultsDto: PaginateResultsDto) {
+    return this.productsService.findAll(paginateResultsDto);
   }
 
   @Get(':id')

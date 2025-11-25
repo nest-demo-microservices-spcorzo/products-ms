@@ -3,11 +3,13 @@ import * as joi from 'joi';
 
 interface EnvConfig {
   PORT: number;
+  DATABASE_URL: string;
 }
 
 export const envsSchema = joi
   .object({
     PORT: joi.number().required(),
+    DATABASE_URL: joi.string().uri().required(),
   })
   .unknown(true);
 
@@ -21,4 +23,5 @@ const envVars: EnvConfig = value;
 
 export const envConfig: EnvConfig = {
   PORT: envVars.PORT,
+  DATABASE_URL: envVars.DATABASE_URL,
 };

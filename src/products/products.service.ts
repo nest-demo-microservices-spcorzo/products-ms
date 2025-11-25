@@ -1,26 +1,67 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { PrismaService } from './prisma.service';
+import { PaginateResultsDto } from './dto/paginate-results.dto';
 
 @Injectable()
 export class ProductsService {
-  create(createProductDto: CreateProductDto) {
-    return createProductDto;
+  constructor(private prismaService: PrismaService) {}
+
+  async create(createProductDto: CreateProductDto) {
+    const product = await this.prismaService.product.create({
+      data: createProductDto,
+    });
+    return product;
   }
 
-  findAll() {
-    return `This action returns all products`;
+  async findAll(paginateResultsDto: PaginateResultsDto) {
+    const { limit, page } = paginateResultsDto;
+
+    const totalPages = await this.prismaService.product.count();
+    const lastPage = Math.ceil(totalPages / (limit || 10));
+
+    const products = await this.prismaService.product.findMany({
+      take: limit || 10,
+      skip: (page - 1) * (limit || 10) || 0,
+      orderBy: {
+        createdAt: 'desc',
+      },
+      where: { available: true },
+    });
+
+    return {
+      data: products,
+      meta: { currentPage: page, total: totalPages, lastPage },
+    };
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} product`;
+  async findOne(id: number) {
+    const product = await this.prismaService.product.findUnique({
+      where: { id, available: true },
+    });
+
+    if (!product) {
+      throw new NotFoundException(`Product with id ${id} not found`);
+    }
+
+    return product;
   }
 
-  update(id: number, updateProductDto: UpdateProductDto) {
-    return `This action updates a #${id} product`;
+  async update(id: number, updateProductDto: UpdateProductDto) {
+    const product = await this.prismaService.product.update({
+      where: { id },
+      data: updateProductDto,
+    });
+    return product;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} product`;
+  async remove(id: number) {
+    await this.findOne(id);
+    await this.prismaService.product.update({
+      where: { id },
+      data: { available: false },
+    });
+    return { message: `Product with id ${id} removed successfully` };
   }
 }
