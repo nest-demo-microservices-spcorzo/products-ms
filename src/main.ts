@@ -1,10 +1,21 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { envConfig } from './config';
+import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const logger = new Logger('Productos-Microservice');
+
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+    AppModule,
+    {
+      transport: Transport.TCP,
+      options: {
+        port: envConfig.PORT,
+      },
+    },
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -14,8 +25,10 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(envConfig.PORT);
+  await app.listen();
 
-  console.log(`Application is running on: http://localhost:${envConfig.PORT}`);
+  logger.log(
+    `Products microservice is running on: http://localhost:${envConfig.PORT}`,
+  );
 }
 bootstrap();
