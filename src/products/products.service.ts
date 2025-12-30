@@ -69,4 +69,23 @@ export class ProductsService {
     });
     return { message: `Product with id ${id} removed successfully` };
   }
+
+  async validateProducts(ids: number[]) {
+    const uniqueIds = Array.from(new Set(ids));
+    const products = await this.prismaService.product.findMany({
+      where: {
+        id: { in: uniqueIds },
+        available: true,
+      },
+    });
+
+    if (products.length !== uniqueIds.length) {
+      throw new RpcException({
+        message: 'One or more products are invalid or unavailable',
+        status: HttpStatus.BAD_REQUEST,
+      });
+    }
+
+    return products;
+  }
 }
